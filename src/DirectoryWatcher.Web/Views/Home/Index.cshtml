@@ -1,0 +1,122 @@
+@model DirectoryWatcher.Web.Models.ScanResult
+@{
+    ViewData["Title"] = "Directory change detector";
+}
+
+<h1 class="mb-4">Directory change detector</h1>
+
+<form method="post" asp-controller="Home" asp-action="Index" class="row g-2 mb-4">
+    <div class="col-md-9">
+        <label for="path" class="form-label">Directory path</label>
+        <input type="text" id="path" name="path" value="@Model.Path"
+               class="form-control" placeholder="e.g. /Users/alesmatejka/Documents" required />
+    </div>
+    <div class="col-md-3 d-flex align-items-end">
+        <button type="submit" class="btn btn-primary w-100">Run analysis</button>
+    </div>
+</form>
+
+@if (!string.IsNullOrEmpty(Model.Error))
+{
+    <div class="alert alert-danger">@Model.Error</div>
+}
+else if (Model.HasRun)
+{
+    <div class="alert @(Model.IsFirstRun ? "alert-info" : "alert-secondary")">
+        @if (Model.IsFirstRun)
+        {
+            <text>First analysis of <code>@Model.Path</code> completed at @Model.ScannedAtUtc.ToLocalTime().ToString("g") — all files were stored with version 1. Subsequent runs will report changes.</text>
+        }
+        else
+        {
+            <text>Comparison against the previous snapshot (run at @Model.ScannedAtUtc.ToLocalTime().ToString("g")).</text>
+        }
+    </div>
+
+    <section class="mb-4">
+        <h2 class="h5">New files (@Model.NewFiles.Count)</h2>
+        @if (Model.NewFiles.Any())
+        {
+            <ul class="list-group">
+                @foreach (var f in Model.NewFiles)
+                {
+                    <li class="list-group-item d-flex justify-content-between">
+                        <code>@f.RelativePath</code><span class="badge bg-primary">v@f.Version</span>
+                    </li>
+                }
+            </ul>
+        }
+        else
+        {
+            <p class="text-muted">No new files.</p>
+        }
+    </section>
+
+    <section class="mb-4">
+        <h2 class="h5">Changed files (@Model.ChangedFiles.Count)</h2>
+        @if (Model.ChangedFiles.Any())
+        {
+            <ul class="list-group">
+                @foreach (var f in Model.ChangedFiles)
+                {
+                    <li class="list-group-item d-flex justify-content-between">
+                        <code>@f.RelativePath</code><span class="badge bg-warning text-dark">v@f.Version</span>
+                    </li>
+                }
+            </ul>
+        }
+        else
+        {
+            <p class="text-muted">No content changes.</p>
+        }
+    </section>
+
+    <section class="mb-4">
+        <h2 class="h5">Deleted files (@Model.DeletedFiles.Count)</h2>
+        @if (Model.DeletedFiles.Any())
+        {
+            <ul class="list-group">
+                @foreach (var f in Model.DeletedFiles)
+                {
+                    <li class="list-group-item"><code>@f</code></li>
+                }
+            </ul>
+        }
+        else
+        {
+            <p class="text-muted">No deleted files.</p>
+        }
+    </section>
+
+    <section class="mb-4">
+        <h2 class="h5">Deleted subdirectories (@Model.DeletedDirectories.Count)</h2>
+        @if (Model.DeletedDirectories.Any())
+        {
+            <ul class="list-group">
+                @foreach (var d in Model.DeletedDirectories)
+                {
+                    <li class="list-group-item"><code>@d</code></li>
+                }
+            </ul>
+        }
+        else
+        {
+            <p class="text-muted">No deleted subdirectories.</p>
+        }
+    </section>
+
+    @if (!Model.IsFirstRun && Model.UnchangedFiles.Any())
+    {
+        <details class="mb-4">
+            <summary class="h6">Unchanged (@Model.UnchangedFiles.Count)</summary>
+            <ul class="list-group mt-2">
+                @foreach (var f in Model.UnchangedFiles)
+                {
+                    <li class="list-group-item d-flex justify-content-between">
+                        <code>@f.RelativePath</code><span class="badge bg-secondary">v@f.Version</span>
+                    </li>
+                }
+            </ul>
+        </details>
+    }
+}
